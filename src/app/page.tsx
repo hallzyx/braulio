@@ -29,7 +29,7 @@ export default async function Home() {
               <a className="anchor" href="#kit">{t.nav.kit}</a>
               <a className="anchor" href="#voz">{t.nav.voice}</a>
               <LangToggle lang={lang} label={t.switchLabel} />
-              <Link className="btn ink small nav-cta" href="/pronto">{t.nav.create}</Link>
+              <Link className="btn ink small nav-cta" href="/crear">{t.nav.create}</Link>
             </div>
           </nav>
         </div>
@@ -42,7 +42,7 @@ export default async function Home() {
               <h1>{t.hero.title}</h1>
               <p>{t.hero.text}</p>
               <div className="actions">
-                <Link className="btn red" href="/pronto">{t.nav.create}</Link>
+                <Link className="btn red" href="/crear">{t.nav.create}</Link>
                 <a className="btn soft" href="#como">{t.hero.how}</a>
               </div>
             </div>
@@ -142,7 +142,7 @@ export default async function Home() {
         <div className="wrap">
           <h2>{t.end.title}</h2>
           <p>{t.end.text}</p>
-          <Link className="btn red" href="/pronto">{t.nav.create}</Link>
+          <Link className="btn red" href="/crear">{t.nav.create}</Link>
           <div className="foot">
             {brand}
             <div className="links">
