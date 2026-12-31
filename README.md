@@ -7,13 +7,18 @@ Built for the AWS "Amplify Your Ideas" hackathon.
 
 - Landing page, in Spanish and English.
 - Story creation by voice or text, behind an invite code.
-- Braille template, kit calculator, letter practice and reading guide: not built yet.
+- Braille template to punch and reading sheet, as PDF.
+- Kit calculator and letter practice: not built yet.
 
 ## Language
 
-The interface is bilingual. Stories follow the same language; previews and braille will too.
+The interface is bilingual. Stories follow the same language; previews and braille do too.
 
 A saved choice wins. Otherwise the page is in Spanish when the browser's first language is Spanish, and in English for any other language.
+
+## Braille
+
+[Liblouis](https://liblouis.io) (LGPL) translates the story in the browser, with grade 1 tables for Spanish (`es-g1`) and English (`en-ueb-g1`). The AI never decides the dots. The punch template is mirrored, because it is punched from the back.
 
 ## Run locally
 
