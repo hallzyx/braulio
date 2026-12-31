@@ -17,7 +17,7 @@ export default async function Create() {
   const t = createText[lang];
   return (
     <main className="band mint create">
-      <div className="column">
+      <div className="stage">
         <header>
           <Link href="/" className="brand">
             <Art markup={logo} />

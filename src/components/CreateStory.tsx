@@ -2,22 +2,22 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { micOff, voice, walk } from "@/art/drawings";
+import { door } from "@/art/scenes";
 import type { Lang } from "@/i18n";
 import type { CreateText } from "@/i18n-create";
 import { LIMITS, type Length, type Story, type Understanding } from "@/lib/story";
 import { toWav } from "@/lib/wav";
+import { Art } from "./Art";
+import { Icon, MicIcon } from "./Icon";
+import { StoryBook } from "./StoryBook";
 
-type Step = "start" | "recording" | "text" | "review" | "question" | "story";
+type Step = "start" | "recording" | "denied" | "text" | "review" | "question" | "story";
 type ErrorKey = keyof CreateText["errors"];
 
 const MAX_SECONDS = 90;
 
-const MicIcon = () => (
-  <svg aria-hidden="true" width="120" height="120" viewBox="-46 -46 92 92" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="-14" y="-38" width="28" height="48" rx="14" fill="#fff" />
-    <path d="M-26 -4C-26 14-14 23 0 23S26 14 26-4M0 23V38M-14 38H14" />
-  </svg>
-);
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
 class Refused extends Error {
   constructor(readonly status: number) {
@@ -69,6 +69,11 @@ export function CreateStory({ lang, t }: { lang: Lang; t: CreateText }) {
     if (seconds >= MAX_SECONDS && recorder.current?.state === "recording") recorder.current.stop();
   }, [seconds]);
 
+  // Each step is a new screen, so it starts at the top.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [step, busy]);
+
   // Leaving the page must release the microphone.
   useEffect(() => () => {
     discard.current = true;
@@ -118,9 +123,13 @@ export function CreateStory({ lang, t }: { lang: Lang; t: CreateText }) {
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch {
-      setError("mic");
-      setStep("text");
+    } catch (e) {
+      // A refused permission can be fixed by the parent; a missing microphone cannot.
+      if (e instanceof DOMException && e.name === "NotAllowedError") setStep("denied");
+      else {
+        setError("mic");
+        setStep("text");
+      }
       return;
     }
     const media = new MediaRecorder(stream);
@@ -180,132 +189,203 @@ export function CreateStory({ lang, t }: { lang: Lang; t: CreateText }) {
     setStep("start");
   }
 
+  const talk = () => void guarded(() => void record());
+  const type = () => { setError(null); setStep("text"); };
   const alert = error && <p className="note" role="alert">{t.errors[error]}</p>;
+  const nameField = (
+    <label className="field">
+      {t.nameLabel}
+      <input value={name} maxLength={LIMITS.name} autoComplete="off" onChange={(e) => setName(e.target.value)} />
+    </label>
+  );
 
   if (pending) {
     return (
-      <form className="card stack" onSubmit={unlock}>
-        <h1>{t.gateTitle}</h1>
-        <p>{t.gateText}</p>
-        <label className="field">
-          {t.gateLabel}
-          <input type="password" autoComplete="off" autoFocus required maxLength={100} value={code} onChange={(e) => setCode(e.target.value)} />
-        </label>
-        {alert}
-        <button className="btn red" type="submit">{t.gateButton}</button>
-        <button className="btn soft" type="button" onClick={() => { setPending(null); setError(null); }}>{t.cancel}</button>
-      </form>
+      <div className="screen two">
+        <Art className="side wide" markup={door.art} />
+        <form className="card roomy stack" onSubmit={unlock}>
+          <div className="intro">
+            <h1>{t.gateTitle}</h1>
+            <p>{t.gateText}</p>
+          </div>
+          <label className="field">
+            {t.gateLabel}
+            <input type="password" autoComplete="off" autoFocus required maxLength={100} value={code} onChange={(e) => setCode(e.target.value)} />
+          </label>
+          {alert}
+          <div className="pair">
+            <button className="btn red" type="submit">{t.gateButton}</button>
+            <button className="btn soft" type="button" onClick={() => { setPending(null); setError(null); }}>{t.cancel}</button>
+          </div>
+        </form>
+      </div>
     );
   }
 
   if (busy) {
     return (
-      <div className="card stack waiting" role="status">
-        <span className="spinner" aria-hidden="true" />
-        <p>{busy}</p>
+      <div className="screen two waiting" role="status">
+        <Art className="side" markup={walk} />
+        <div className="stack">
+          <h1>{busy}</h1>
+          <span className="blocks" aria-hidden="true"><i /><i /><i /></span>
+          <p>{t.waitNote}</p>
+        </div>
       </div>
     );
   }
 
   if (step === "start") {
     return (
-      <div className="stack">
+      <div className="screen start">
         <h1>{t.title}</h1>
         <div className="talk">
-          <button type="button" className="mic big" aria-label={t.micLabel} onClick={() => void guarded(() => void record())}>
-            <MicIcon />
-          </button>
+          <button type="button" className="mic big" aria-label={t.micLabel} onClick={talk}><MicIcon /></button>
           <h2>{t.tap}</h2>
           <p>{t.hint}</p>
         </div>
-        {alert}
-        <label className="field">
-          {t.nameLabel}
-          <input value={name} maxLength={LIMITS.name} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <div className="field">
-          {t.topicsLabel}
-          <div className="chips">
-            {t.topics.map((topic) => (
-              <button key={topic} type="button" className="btn gold" onClick={() => { setAccount(topic); void guarded(() => understand(topic)); }}>
-                {topic}
-              </button>
-            ))}
+        <div className="stack">
+          {alert}
+          {nameField}
+          <div className="field" role="group" aria-label={t.topicsLabel}>
+            {t.topicsLabel}
+            <div className="chips">
+              {t.topics.map((topic) => (
+                <button key={topic} type="button" className="btn gold" onClick={() => { setAccount(topic); void guarded(() => understand(topic)); }}>
+                  {topic}
+                </button>
+              ))}
+            </div>
           </div>
+          {/* Wide screens have room to type right here; phones open the text screen. */}
+          <form className="stack wide" onSubmit={(e) => { e.preventDefault(); void guarded(() => understand(account)); }}>
+            <label className="field">
+              {t.writeHere}
+              <textarea rows={4} required maxLength={LIMITS.account} value={account} onChange={(e) => setAccount(e.target.value)} />
+            </label>
+            <button className="btn blue" type="submit">{t.next}</button>
+          </form>
+          <button type="button" className="btn soft narrow" onClick={type}><Icon name="pencil" />{t.write}</button>
+          <Link className="quiet" href="/"><Icon name="left" />{t.back}</Link>
         </div>
-        <button type="button" className="btn soft" onClick={() => { setError(null); setStep("text"); }}>{t.write}</button>
-        <Link className="btn soft" href="/">{t.back}</Link>
       </div>
     );
   }
 
   if (step === "recording") {
     return (
-      <div className="stack">
-        <h1>{t.listening}</h1>
-        <p>{t.listeningHint}</p>
-        <div className="talk">
-          <p className="clock" role="timer">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</p>
-          <button type="button" className="mic big stop" aria-label={t.stop} onClick={() => recorder.current?.stop()}>
-            <span />
-          </button>
-          <h2>{t.stop}</h2>
+      <div className="screen two">
+        <div className="stack">
+          <h1>{t.listening}</h1>
+          <Art className="side" markup={voice} />
         </div>
-        <button type="button" className="btn soft" onClick={() => { discard.current = true; recorder.current?.stop(); setStep("start"); }}>{t.cancel}</button>
+        <div className="stack">
+          <div className="card roomy told">
+            <p className="clock"><span role="timer">{clock(seconds)}</span> <small>/ {clock(MAX_SECONDS)}</small></p>
+            <progress max={MAX_SECONDS} value={seconds} aria-hidden="true" />
+            <p>{t.listeningHint}</p>
+          </div>
+          <div className="talk finish">
+            <button type="button" className="mic big stop" aria-label={t.stop} onClick={() => recorder.current?.stop()}><span /></button>
+            <div className="stack">
+              <h2>{t.stop}</h2>
+              <button type="button" className="btn soft" onClick={() => { discard.current = true; recorder.current?.stop(); setStep("start"); }}>{t.cancel}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (step === "denied") {
+    return (
+      <div className="screen two">
+        <Art className="side small" markup={micOff} />
+        <div className="stack">
+          <div className="intro">
+            <h1>{t.deniedTitle}</h1>
+            <p>{t.deniedText}</p>
+          </div>
+          <ol className="card roomy numbered">
+            {t.deniedSteps.map((line, i) => <li key={line}><span aria-hidden="true">{i + 1}</span>{line}</li>)}
+          </ol>
+          {alert}
+          <div className="pair">
+            <button type="button" className="btn red" onClick={talk}>{t.deniedRetry}</button>
+            <button type="button" className="btn soft" onClick={type}><Icon name="pencil" />{t.write}</button>
+          </div>
+        </div>
       </div>
     );
   }
 
   if (step === "text") {
     return (
-      <form className="stack" onSubmit={(e) => { e.preventDefault(); void guarded(() => understand(account)); }}>
-        <h1>{t.textTitle}</h1>
-        <label className="field">
-          {t.textLabel}
-          <textarea rows={7} required maxLength={LIMITS.account} value={account} onChange={(e) => setAccount(e.target.value)} />
-        </label>
-        {alert}
-        <button className="btn red" type="submit">{t.next}</button>
-        <button type="button" className="btn soft" onClick={() => void guarded(() => void record())}>{t.micLabel}</button>
-        <button type="button" className="btn soft" onClick={restart}>{t.back}</button>
-      </form>
+      <div className="screen two top">
+        <form className="stack" onSubmit={(e) => { e.preventDefault(); void guarded(() => understand(account)); }}>
+          <h1>{t.textTitle}</h1>
+          <label className="field">
+            {t.textLabel}
+            <textarea rows={7} required maxLength={LIMITS.account} value={account} onChange={(e) => setAccount(e.target.value)} />
+          </label>
+          {nameField}
+          {alert}
+          <div className="pair">
+            <button className="btn red" type="submit">{t.next}</button>
+            <button type="button" className="btn soft" onClick={talk}><MicIcon size={34} />{t.talkInstead}</button>
+          </div>
+          <button type="button" className="quiet" onClick={restart}><Icon name="left" />{t.back}</button>
+        </form>
+        <aside className="card roomy tips">
+          <h2>{t.tipsTitle}</h2>
+          <dl>
+            {t.tips.map(([title, text]) => <div key={title}><dt>{title}</dt><dd>{text}</dd></div>)}
+          </dl>
+        </aside>
+      </div>
     );
   }
 
   if (step === "question" && question) {
     return (
-      <div className="stack">
-        <h1>{t.doubt}</h1>
-        <div className="card">
-          <p>{t.firstSaid}</p>
-          <p className="quote">“{question.first}”</p>
-          <p>{t.thenSaid}</p>
-          <p className="quote">“{question.second}”</p>
+      <div className="screen stack">
+        <div className="intro">
+          <h1>{t.doubt}</h1>
+          <p>{t.doubtNote}</p>
         </div>
-        <h2>{question.ask}</h2>
-        {question.options.map((option) => (
-          <button key={option} type="button" className="btn soft" onClick={() => answer(option)}>{option}</button>
-        ))}
-        <p>{t.doubtNote}</p>
+        <div className="said">
+          <div className="card roomy"><p>{t.firstSaid}</p><p className="quote">“{question.first}”</p></div>
+          <div className="card roomy"><p>{t.thenSaid}</p><p className="quote">“{question.second}”</p></div>
+        </div>
+        <h2 className="ask">{question.ask}</h2>
+        <div className="options">
+          {question.options.map((option) => (
+            <button key={option} type="button" className="btn gold" onClick={() => answer(option)}>{option}</button>
+          ))}
+        </div>
       </div>
     );
   }
 
   if (step === "review") {
     return (
-      <form className="stack" onSubmit={(e) => { e.preventDefault(); write(); }}>
-        <h1>{t.understood}</h1>
-        <p>{t.understoodHint}</p>
-        <div className="card">
-          {details.map((detail, i) => (
-            <div className="row" key={i}>
-              <input aria-label={`${t.detailLabel} ${i + 1}`} value={detail} maxLength={LIMITS.detail} onChange={(e) => setDetails(details.map((d, j) => (j === i ? e.target.value : d)))} />
-              <button type="button" className="btn soft square" aria-label={`${t.remove}: ${detail}`} onClick={() => setDetails(details.filter((_, j) => j !== i))}>×</button>
+      <form className="screen two top" onSubmit={(e) => { e.preventDefault(); write(); }}>
+        <div className="stack">
+          <div className="intro">
+            <h1>{t.understood}</h1>
+            <p>{t.understoodHint}</p>
+          </div>
+          <div className="card details">
+            {details.map((detail, i) => (
+              <div className="row" key={i}>
+                <textarea rows={Math.ceil((detail.length + 1) / 26)} aria-label={`${t.detailLabel} ${i + 1}`} value={detail} maxLength={LIMITS.detail} onChange={(e) => setDetails(details.map((d, j) => (j === i ? e.target.value : d)))} />
+                <button type="button" className="btn soft square" aria-label={`${t.remove}: ${detail}`} onClick={() => setDetails(details.filter((_, j) => j !== i))}><Icon name="close" /></button>
+              </div>
+            ))}
+            <div className="row">
+              <input aria-label={t.addPlaceholder} placeholder={t.addPlaceholder} value={extra} maxLength={LIMITS.detail} onChange={(e) => setExtra(e.target.value)} />
+              <button type="button" className="btn gold square" aria-label={t.add} disabled={details.length >= LIMITS.details - 1} onClick={() => { if (extra.trim()) { setDetails([...details, extra.trim()]); setExtra(""); } }}><Icon name="plus" /></button>
             </div>
-          ))}
-          <div className="row">
-            <input aria-label={t.addPlaceholder} placeholder={t.addPlaceholder} value={extra} maxLength={LIMITS.detail} onChange={(e) => setExtra(e.target.value)} />
-            <button type="button" className="btn gold square" aria-label={t.add} disabled={details.length >= LIMITS.details - 1} onClick={() => { if (extra.trim()) { setDetails([...details, extra.trim()]); setExtra(""); } }}>+</button>
           </div>
         </div>
         <section className="proposal">
@@ -318,24 +398,26 @@ export function CreateStory({ lang, t }: { lang: Lang; t: CreateText }) {
               </button>
             ))}
           </div>
+          {alert}
+          <button className="btn red" type="submit" disabled={details.length === 0 && !extra.trim()}>{t.make}</button>
         </section>
-        {alert}
-        <button className="btn red" type="submit" disabled={details.length === 0 && !extra.trim()}>{t.make}</button>
-        <button type="button" className="btn soft" onClick={restart}>{t.again}</button>
+        <button type="button" className="btn soft retell" onClick={restart}><MicIcon size={34} />{t.again}</button>
       </form>
     );
   }
 
+  if (!story) return null;
+
   return (
-    <div className="stack">
-      <h1>{story?.title}</h1>
-      <ol className="pages">
-        {story?.pages.map((page, i) => <li className="card" key={i}>{page}</li>)}
-      </ol>
-      <p>{t.storyNote}</p>
-      {alert}
-      <button type="button" className="btn blue" onClick={() => setStep("review")}>{t.back}</button>
-      <button type="button" className="btn red" onClick={restart}>{t.another}</button>
+    <div className="screen stack">
+      <StoryBook story={story} childName={name} t={t} />
+      <div className="after">
+        <p>{t.storyNote}</p>
+        <div className="pair">
+          <button type="button" className="btn soft" onClick={() => setStep("review")}><Icon name="pencil" />{t.change}</button>
+          <button type="button" className="btn red" onClick={restart}>{t.another}</button>
+        </div>
+      </div>
     </div>
   );
 }
