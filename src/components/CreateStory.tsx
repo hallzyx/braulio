@@ -10,6 +10,7 @@ import { LIMITS, type Length, type Story, type Understanding } from "@/lib/story
 import { toWav } from "@/lib/wav";
 import { Art } from "./Art";
 import { Icon, MicIcon } from "./Icon";
+import { PrintSheets } from "./PrintSheets";
 import { StoryBook } from "./StoryBook";
 
 type Step = "start" | "recording" | "denied" | "text" | "review" | "question" | "story";
@@ -411,8 +412,8 @@ export function CreateStory({ lang, t }: { lang: Lang; t: CreateText }) {
   return (
     <div className="screen stack">
       <StoryBook story={story} childName={name} t={t} />
+      <PrintSheets story={story} lang={lang} t={t.print} />
       <div className="after">
-        <p>{t.storyNote}</p>
         <div className="pair">
           <button type="button" className="btn soft" onClick={() => setStep("review")}><Icon name="pencil" />{t.change}</button>
           <button type="button" className="btn red" onClick={restart}>{t.another}</button>

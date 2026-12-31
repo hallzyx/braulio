@@ -199,7 +199,15 @@ progress::-moz-progress-bar { background: #C9202F; }
 .dots i.on { background: #C9202F; }
 .after { display: flex; flex-direction: column; gap: 22px; margin-top: 8px; padding-top: 28px; border-top: 3px dotted #7FB0A6; }
 
+.print { display: flex; flex-direction: column; gap: 18px; padding: 24px 20px; border-radius: 16px; background: #fff; box-shadow: 0 7px 0 #8FBDB4; }
+.print h2 { font: 700 28px/34px "Fredoka", sans-serif; }
+.sizes, .sheets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.sizes .btn[aria-pressed="true"] { background: #12263A; box-shadow: 0 6px 0 #000A; color: #fff; }
+.sheets .btn { padding: 8px 12px; }
+.print p:empty { display: none; }
+
 @media (max-width: 480px) {
+  .sheets { grid-template-columns: minmax(0, 1fr); }
   .turn .dots { order: -1; flex-basis: 100%; }
   .turn { flex-wrap: wrap; gap: 20px 14px; }
   .turn .btn { flex: 1; padding: 4px 8px; font-size: 18px; }
@@ -247,7 +255,9 @@ progress::-moz-progress-bar { background: #C9202F; }
   .turn { justify-content: center; gap: 32px; }
   .turn .btn { min-width: 190px; }
   .dots i { width: 12px; height: 12px; }
-  .after { flex-direction: row; align-items: center; justify-content: space-between; gap: 32px; }
+  .print { padding: 28px 32px; }
+  .sizes { max-width: 420px; }
+  .after { justify-content: flex-end; }
   .after .pair { grid-template-columns: auto auto; }
   .after .btn { padding: 4px 26px; }
 }
