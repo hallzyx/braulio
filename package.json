@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copy-liblouis.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-liblouis.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
@@ -11,7 +13,9 @@
   "dependencies": {
     "@fontsource/fredoka": "^6.0.1",
     "@fontsource/nunito": "^6.0.2",
+    "liblouis-build": "^3.2.0-rc",
     "next": "16.5.3",
+    "pdf-lib": "^1.17.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

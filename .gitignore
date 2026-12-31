@@ -43,3 +43,6 @@ next-env.d.ts
 
 # local outputs, never deployed
 /Claude outputs/
+
+# copied from node_modules at build time
+/public/liblouis/
