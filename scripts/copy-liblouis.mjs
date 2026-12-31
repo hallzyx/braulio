@@ -15,4 +15,9 @@ function add(name) {
 }
 add("es-g1.ctb");
 add("en-ueb-g1.ctb");
+// The bundled Spanish table gives "!" other dots than "¡". The Spanish Braille Commission (ONCE, B 2) uses 2-3-5 for both.
+const chardefs = `${to}/tables/es-chardefs.cti`;
+const fixed = readFileSync(chardefs, "latin1").replace(/^(punctuation \\x0021\s+)256\b/m, "$1235");
+if (!/^punctuation \\x0021\s+235\b/m.test(fixed)) throw new Error("Spanish exclamation mark was not fixed");
+writeFileSync(chardefs, fixed, "latin1");
 writeFileSync(`${to}/tables.json`, JSON.stringify([...tables]));
