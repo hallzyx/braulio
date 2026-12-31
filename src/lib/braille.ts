@@ -1,5 +1,6 @@
 // Braille comes from Liblouis, running in the browser. Never from the AI.
 import type { Lang } from "@/i18n";
+import type { Story } from "./story";
 
 /** `dots` has bit 0 for dot 1 up to bit 5 for dot 6. `ch` is empty under capital and number signs. */
 export type Cell = { dots: number; ch: string };
@@ -77,6 +78,13 @@ export async function translate(text: string, lang: Lang): Promise<Cell[]> {
   } finally {
     [input, output, inLength, outLength, positions].forEach((pointer) => louis._free(pointer));
   }
+}
+
+/** The title and then each page, as they are printed. */
+export async function translateStory(story: Story, lang: Lang) {
+  const paragraphs: Cell[][] = [];
+  for (const text of [story.title, ...story.pages]) paragraphs.push(await translate(text, lang));
+  return paragraphs;
 }
 
 /** Breaks between words; a word longer than a line is cut. */

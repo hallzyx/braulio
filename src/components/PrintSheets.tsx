@@ -3,12 +3,10 @@
 import { useState } from "react";
 import type { Lang } from "@/i18n";
 import type { CreateText } from "@/i18n-create";
-import { translate } from "@/lib/braille";
-import type { Sheet, Size } from "@/lib/pdf";
+import { translateStory } from "@/lib/braille";
+import { download as save, fileName } from "@/lib/download";
+import type { Sheet, Size } from "@/lib/layout";
 import type { Story } from "@/lib/story";
-
-const fileName = (text: string) =>
-  text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 export function PrintSheets({ story, lang, t }: { story: Story; lang: Lang; t: CreateText["print"] }) {
   const [size, setSize] = useState<Size>("jumbo");
@@ -21,16 +19,10 @@ export function PrintSheets({ story, lang, t }: { story: Story; lang: Lang; t: C
     try {
       // The PDF library is only fetched when a parent asks for a sheet.
       const { makePdf, paginate } = await import("@/lib/pdf");
-      const paragraphs = [];
-      for (const text of [story.title, ...story.pages]) paragraphs.push(await translate(text, lang));
+      const paragraphs = await translateStory(story, lang);
       const count = paginate(paragraphs, sheet, size).length;
       const bytes = await makePdf(paragraphs, sheet, size, story.title, t);
-      const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `braulio-${fileName(t[sheet])}-${fileName(story.title)}.pdf`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      save(bytes, `braulio-${fileName(t[sheet])}-${fileName(story.title)}.pdf`);
       setStatus(`${t.ready}: ${count === 1 ? t.oneSheet : t.sheets.replace("{n}", `${count}`)}. ${sheet === "punch" ? t.scale : ""}`);
     } catch (error) {
       console.error(error);
