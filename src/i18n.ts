@@ -68,7 +68,6 @@ const es = {
     letters: "Aprende las letras",
     read: "Lean juntos",
   },
-  soon: { title: "Muy pronto", text: "Estamos construyendo esta parte de Braulio.", back: "Volver al inicio" },
   art: {
     hero: "Maqueta de cartulina: un perrito con capa roja junto a una hoja que dice hola en braille",
     braille: "La palabra hola en braille, con cada letra debajo",
@@ -133,7 +132,6 @@ const en: Dictionary = {
     letters: "Learn the letters",
     read: "Read together",
   },
-  soon: { title: "Coming soon", text: "We're still building this part of Braulio.", back: "Back to home" },
   art: {
     hero: "Card stock model: a puppy in a red cape next to a sheet that says hello in braille",
     braille: "The word hello in braille, with each letter below",

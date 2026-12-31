@@ -89,7 +89,7 @@ export default async function Home() {
               <div className="copy">
                 <h2>{t.kit.title}</h2>
                 <p>{t.kit.text}</p>
-                <Link className="btn blue" href="/pronto">{t.kit.cta}</Link>
+                <Link className="btn blue" href="/kit">{t.kit.cta}</Link>
               </div>
               <Art className="centered" markup={art.sheets} label={t.art.sheets} />
             </div>
@@ -127,7 +127,7 @@ export default async function Home() {
             <div className="copy">
               <h2>{t.letters.title}</h2>
               <p>{t.letters.text}</p>
-              <Link className="btn blue" href="/pronto">{t.letters.cta}</Link>
+              <Link className="btn blue" href="/letras">{t.letters.cta}</Link>
             </div>
             <div className="seeds">
               <Art markup={art.seedA} />
@@ -146,9 +146,9 @@ export default async function Home() {
           <div className="foot">
             {brand}
             <div className="links">
-              <Link href="/pronto">{t.end.kit}</Link>
-              <Link href="/pronto">{t.end.letters}</Link>
-              <Link href="/pronto">{t.end.read}</Link>
+              <Link href="/kit">{t.end.kit}</Link>
+              <Link href="/letras">{t.end.letters}</Link>
+              <Link href="/leer">{t.end.read}</Link>
             </div>
           </div>
         </div>
