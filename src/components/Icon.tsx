@@ -5,6 +5,8 @@ const PATHS = {
   pencil: "M5 19L6 15L16 5L19 8L9 18Z",
   close: "M6 6L18 18M18 6L6 18",
   plus: "M12 5V19M5 12H19",
+  minus: "M5 12H19",
+  sound: "M4 10V14H8L13 18V6L8 10ZM17 9C18.5 10.5 18.5 13.5 17 15",
 };
 
 /** Small line icon; the text or label next to it carries the meaning. */
