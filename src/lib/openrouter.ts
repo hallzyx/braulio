@@ -30,7 +30,7 @@ export async function transcribe(wav: Buffer, language: string): Promise<string>
 export async function askJson<T>(system: string, user: unknown, name: string, properties: Record<string, unknown>): Promise<T> {
   const data = await post("/chat/completions", {
     model: TEXT_MODEL(),
-    max_tokens: 2000,
+    max_tokens: 4000,
     messages: [
       { role: "system", content: system },
       { role: "user", content: JSON.stringify(user) },
