@@ -6,6 +6,7 @@ import { micOff, voice, walk } from "@/art/drawings";
 import { door } from "@/art/scenes";
 import type { Lang } from "@/i18n";
 import type { CreateText } from "@/i18n-create";
+import { readStory, saveStory, STORY_HASH } from "@/lib/saved";
 import { LIMITS, type Length, type Story, type Understanding } from "@/lib/story";
 import { toWav } from "@/lib/wav";
 import { Art } from "./Art";
@@ -74,6 +75,21 @@ export function CreateStory({ lang, t }: { lang: Lang; t: CreateText }) {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [step, busy]);
+
+  // Coming back from the reading guide shows the story again instead of losing it.
+  useEffect(() => {
+    if (location.hash !== STORY_HASH) return;
+    const saved = readStory();
+    if (saved?.lang !== lang) return;
+    queueMicrotask(() => {
+      setName(saved.name);
+      setDetails(saved.details);
+      setProposal(saved.proposal);
+      setLength(saved.length);
+      setStory(saved.story);
+      setStep("story");
+    });
+  }, [lang]);
 
   // Leaving the page must release the microphone.
   useEffect(() => () => {
@@ -171,7 +187,10 @@ export function CreateStory({ lang, t }: { lang: Lang; t: CreateText }) {
   function write() {
     void run(t.writing, async () => {
       const facts = [...details, extra].map((d) => d.trim()).filter(Boolean);
-      setStory(await call<Story>("/api/story", json({ lang, length, details: facts })));
+      const written = await call<Story>("/api/story", json({ lang, length, details: facts }));
+      setStory(written);
+      saveStory({ lang, story: written, name, details: facts, proposal, length });
+      history.replaceState(null, "", STORY_HASH);
       setStep("story");
     });
   }
@@ -186,6 +205,8 @@ export function CreateStory({ lang, t }: { lang: Lang; t: CreateText }) {
     setDetails([]);
     setExtra("");
     setStory(null);
+    saveStory(null);
+    history.replaceState(null, "", location.pathname);
     setError(null);
     setStep("start");
   }
@@ -413,6 +434,13 @@ export function CreateStory({ lang, t }: { lang: Lang; t: CreateText }) {
     <div className="screen stack">
       <StoryBook story={story} childName={name} t={t} />
       <PrintSheets story={story} lang={lang} t={t.print} />
+      <section className="next-step">
+        <div>
+          <h2>{t.guideTitle}</h2>
+          <p>{t.guideText}</p>
+        </div>
+        <Link className="btn blue" href="/leer">{t.guideButton}</Link>
+      </section>
       <div className="after">
         <div className="pair">
           <button type="button" className="btn soft" onClick={() => setStep("review")}><Icon name="pencil" />{t.change}</button>
